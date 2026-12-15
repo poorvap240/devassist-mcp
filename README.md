@@ -2,102 +2,77 @@
 
 [![Tests](https://github.com/poorvap240/devassist-mcp/actions/workflows/tests.yml/badge.svg)](https://github.com/poorvap240/devassist-mcp/actions/workflows/tests.yml)
 
-A developer-focused **Model Context Protocol (MCP) server** built using JavaScript and Node.js. DevAssist MCP exposes useful developer tools through a standardized interface, including GitHub API integration and mathematical calculations.
+A developer-focused **Model Context Protocol (MCP) server** built with JavaScript and Node.js. DevAssist MCP provides developer productivity tools through standardized MCP interfaces, combining GitHub REST API integration with mathematical utilities.
 
 ## Features
 
 - **Calculator:** Perform basic mathematical operations.
 - **GitHub User Lookup:** Fetch public GitHub profile information.
-- **Repository Management:** List repositories and retrieve detailed repository information.
-- **Issue Tracking:** Fetch repository issues.
+- **Repository Management:** List repositories and retrieve repository details.
+- **Issue Tracking:** Fetch open repository issues.
 - **Pull Request Tracking:** Retrieve repository pull requests.
-- **Repository Search:** Search GitHub repositories by query.
-- **Input Validation:** Validate tool inputs using Zod.
-- **Error Handling:** Handle API failures, timeouts, rate limits, and invalid resources.
-- **Automated Testing:** Unit and MCP integration tests using Vitest.
-- **CI/CD:** Automatically run tests through GitHub Actions.
+- **Repository Search:** Search GitHub repositories by keyword.
+- **Input Validation:** Validate tool arguments using Zod.
+- **Error Handling:** Handle API failures, network errors, timeouts and rate limits.
+- **Authentication:** Protect the HTTP endpoint using Bearer token authentication.
+- **Multiple Transports:** Support STDIO and Streamable HTTP.
+- **Automated Testing:** Unit and integration tests using Vitest.
+- **CI/CD:** Automated testing through GitHub Actions.
 
 ## Tech Stack
 
-| Technology | Purpose |
-|---|---|
-| JavaScript (ES Modules) | Application development |
-| Node.js | Runtime environment |
-| MCP SDK | MCP server and client communication |
-| Zod | Input validation |
-| GitHub REST API | GitHub data integration |
-| Vitest | Automated testing |
-| GitHub Actions | Continuous integration |
+| Technology              | Purpose                  |
+| ----------------------- | ------------------------ |
+| JavaScript (ES Modules) | Application development  |
+| Node.js                 | Runtime                  |
+| Express.js              | HTTP server              |
+| MCP SDK                 | MCP communication        |
+| Zod                     | Input validation         |
+| GitHub REST API         | External API integration |
+| Vitest                  | Automated testing        |
+| GitHub Actions          | Continuous integration   |
+| Render                  | Cloud deployment         |
 
 ## Architecture
 
 ```text
-MCP Client
-    |
-    v
-MCP Server (src/server.js)
-    |
-    +---- Calculator Tool
-    |
-    +---- GitHub Tools
-              |
-              v
-        GitHub REST API
-
-src/index.js
-    |
-    v
-STDIO Transport
-    |
-    v
-MCP Client Connection
-```
-
-## Project Structure
-
-```text
-devassist-mcp/
-├── .github/
-│   └── workflows/
-│       └── tests.yml
-├── src/
-│   ├── index.js
-│   ├── server.js
-│   └── tools/
-│       └── github.js
-├── tests/
-│   ├── github.test.js
-│   └── server.test.js
-├── .gitignore
-├── package.json
-├── package-lock.json
-└── README.md
+                 MCP Client
+                     |
+          +----------+----------+
+          |                     |
+     STDIO Transport       HTTP Transport
+          |                     |
+      src/index.js         src/http.js
+          |                     |
+          +----------+----------+
+                     |
+                createServer()
+                src/server.js
+                     |
+          +----------+----------+
+          |                     |
+     Calculator Tool       GitHub Tools
+                                |
+                          GitHub REST API
 ```
 
 ## Available MCP Tools
 
-DevAssist MCP currently exposes seven tools.
+DevAssist MCP exposes seven tools.
 
-| Tool | Description |
-|---|---|
-| `calculate` | Performs addition, subtraction, multiplication, and division. |
-| `get_github_user` | Fetches public GitHub user information. |
-| `list_repos` | Lists a user's public repositories. |
-| `get_repo_details` | Retrieves repository details. |
-| `get_repo_issues` | Fetches repository issues. |
-| `get_repo_pull_requests` | Retrieves repository pull requests. |
-| `search_repositories` | Searches GitHub repositories. |
+| Tool                     | Description                                        |
+| ------------------------ | -------------------------------------------------- |
+| `calculate`              | Addition, subtraction, multiplication and division |
+| `get_github_user`        | Fetch public GitHub profile information            |
+| `list_repos`             | List a user's public repositories                  |
+| `get_repo_details`       | Retrieve repository information                    |
+| `get_repo_issues`        | Fetch open repository issues                       |
+| `get_repo_pull_requests` | Retrieve pull requests                             |
+| `search_repositories`    | Search GitHub repositories                         |
 
-### 1. Calculator
+### Calculator Example
 
-**Tool:** `calculate`
-
-Inputs:
-- `a`: First number
-- `b`: Second number
-- `operation`: `add`, `subtract`, `multiply`, or `divide`
-
-Example:
+Tool: `calculate`
 
 ```json
 {
@@ -113,11 +88,13 @@ Output:
 Result: 50
 ```
 
-### 2. GitHub User Lookup
+Supported operations: `add`, `subtract`, `multiply`, `divide`.
 
-**Tool:** `get_github_user`
+Division by zero is handled with an error response.
 
-Input:
+### GitHub User Lookup
+
+Tool: `get_github_user`
 
 ```json
 {
@@ -125,7 +102,8 @@ Input:
 }
 ```
 
-Returns public profile information such as:
+Returns:
+
 - Username
 - Name
 - Bio
@@ -133,42 +111,15 @@ Returns public profile information such as:
 - Followers
 - GitHub profile URL
 
-### 3. List Repositories
+### Repository Tools
 
-**Tool:** `list_repos`
+- `list_repos`: Lists public repositories with a configurable limit.
+- `get_repo_details`: Returns repository description, language, stars, forks, open issues and default branch.
+- `get_repo_issues`: Fetches open issues while excluding pull requests.
+- `get_repo_pull_requests`: Returns pull request details, authors and branch information.
+- `search_repositories`: Searches repositories using a keyword.
 
-Lists public repositories for a GitHub user, with a configurable result limit.
-
-### 4. Repository Details
-
-**Tool:** `get_repo_details`
-
-Fetches repository information including:
-- Repository name
-- Description
-- Programming language
-- Stars and forks
-- Open issues
-- Default branch
-- Repository URL
-
-### 5. Repository Issues
-
-**Tool:** `get_repo_issues`
-
-Fetches open issues from a specified repository, excluding pull requests.
-
-### 6. Pull Requests
-
-**Tool:** `get_repo_pull_requests`
-
-Retrieves repository pull requests, including their state, author, source branch, and target branch.
-
-### 7. Repository Search
-
-**Tool:** `search_repositories`
-
-Searches GitHub repositories using a search query and returns matching repository information.
+Repository tools support configurable result limits between 1 and 30 where applicable.
 
 ## Installation
 
@@ -190,32 +141,75 @@ cd devassist-mcp
 npm install
 ```
 
-### 4. Start the MCP server
+### 4. Start the STDIO server
 
 ```bash
 npm start
 ```
 
-The server communicates through STDIO transport and is intended to be launched by an MCP-compatible client.
+The STDIO server is designed to be launched by an MCP-compatible client.
 
-## GitHub API Configuration
+## Running the HTTP Server
 
-A GitHub personal access token can optionally be configured using the `GITHUB_TOKEN` environment variable.
+Start the Streamable HTTP server:
 
-Without a token, the server uses GitHub's unauthenticated API access and is subject to lower rate limits.
-
-PowerShell:
-
-```powershell
-$env:GITHUB_TOKEN="your_github_token"
-npm start
+```bash
+npm run start:http
 ```
 
-Never commit your actual token or expose it in your repository.
+The server runs on the configured `PORT` environment variable, or port 3000 locally.
+
+### HTTP Endpoints
+
+| Endpoint  | Method | Purpose           |
+| --------- | ------ | ----------------- |
+| `/health` | GET    | Health check      |
+| `/mcp`    | POST   | MCP communication |
+
+The MCP endpoint requires Bearer token authentication.
+
+### Authentication Configuration
+
+Set the following environment variables:
+
+| Variable         | Required     | Purpose                       |
+| ---------------- | ------------ | ----------------------------- |
+| `MCP_AUTH_TOKEN` | Yes for HTTP | Bearer authentication         |
+| `GITHUB_TOKEN`   | No           | Higher GitHub API rate limits |
+
+PowerShell example:
+
+```powershell
+$env:MCP_AUTH_TOKEN="your_secure_token"
+$env:GITHUB_TOKEN="your_github_token"
+npm run start:http
+```
+
+Never commit actual tokens or expose secrets in source code or public repositories.
+
+## Production Deployment
+
+The HTTP server is deployed on Render.
+
+**Production URL:** https://devassist-mcp.onrender.com
+
+Health check:
+
+```text
+https://devassist-mcp.onrender.com/health
+```
+
+The production MCP endpoint is:
+
+```text
+https://devassist-mcp.onrender.com/mcp
+```
+
+A valid Bearer token is required to access the MCP endpoint.
 
 ## Testing
 
-Run the automated test suite:
+Run all automated tests:
 
 ```bash
 npm test
@@ -227,22 +221,20 @@ Run tests in watch mode:
 npm run test:watch
 ```
 
-The project includes:
-- GitHub API helper unit tests.
-- MCP server integration tests.
-- Tool registration tests.
-- Calculator execution tests.
-- Error-handling tests.
+Generate a coverage report:
 
-## Continuous Integration
-
-GitHub Actions automatically executes the test suite on pushes and pull requests targeting the `main` or `master` branches.
-
-Workflow file:
-
-```text
-.github/workflows/tests.yml
+```bash
+npx vitest run --coverage
 ```
+
+### Current Testing Results
+
+- 16 automated tests passing.
+- 3 test files.
+- 80.51% statement coverage.
+- 100% function coverage.
+
+Tests cover GitHub API helper behavior, GitHub tool execution, MCP tool registration, calculator operations and error handling.
 
 ## Testing with MCP Inspector
 
@@ -252,26 +244,68 @@ Launch MCP Inspector:
 npx -y @modelcontextprotocol/inspector
 ```
 
-Configure the STDIO server:
+For the local STDIO server, configure:
 
-| Setting | Value |
-|---|---|
-| Command | `node` |
+| Setting   | Value          |
+| --------- | -------------- |
+| Transport | STDIO          |
+| Command   | `node`         |
 | Arguments | `src/index.js` |
-| Working Directory | Your project folder |
 
-Connect to the server and use the available tools through the Inspector interface.
+For the deployed HTTP server, configure:
+
+| Setting       | Value                                    |
+| ------------- | ---------------------------------------- |
+| Transport     | Streamable HTTP                          |
+| URL           | `https://devassist-mcp.onrender.com/mcp` |
+| Authorization | Bearer token                             |
+
+Connect and execute the available tools through the Inspector interface.
+
+## Continuous Integration
+
+GitHub Actions automatically runs the test suite on pushes and pull requests targeting the `main` or `master` branches.
+
+Workflow:
+
+```text
+.github/workflows/tests.yml
+```
+
+## Project Structure
+
+```text
+devassist-mcp/
+├── .github/
+│   └── workflows/
+│       └── tests.yml
+├── src/
+│   ├── index.js
+│   ├── http.js
+│   ├── server.js
+│   └── tools/
+│       └── github.js
+├── tests/
+│   ├── github.test.js
+│   ├── github-tools.test.js
+│   └── server.test.js
+├── .gitignore
+├── package.json
+├── package-lock.json
+└── README.md
+```
 
 ## Future Improvements
 
 - Add more developer productivity tools.
 - Expand GitHub API integrations.
-- Add additional integration and edge-case tests.
-- Improve documentation and observability.
+- Improve observability and logging.
+- Add rate limiting and additional security controls.
+- Expand edge-case and integration testing.
 
 ## Author
 
 **Poorva Pandey**
 
-- GitHub: [poorvap240](https://github.com/poorvap240)
-- Project Repository: [DevAssist MCP](https://github.com/poorvap240/devassist-mcp)
+- GitHub: https://github.com/poorvap240
+- Project: https://github.com/poorvap240/devassist-mcp
